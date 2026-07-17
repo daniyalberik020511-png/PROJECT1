@@ -1,36 +1,45 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# FoodMed AI
 
-## Getting Started
+AI-generated medical nutrition therapy meal plans, built with Next.js 16, Prisma 7, Auth.js v5, and the Claude API.
 
-First, run the development server:
+This is the Phase 1 MVP: auth, patient health profile, lab upload with AI OCR, AI meal plan generation, plan display, and grocery lists. Dietitian marketplace, Stripe billing, and progress tracking are scaffolded in the schema but not yet built (see `PHASE 2-4` in the original spec).
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Stack
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- Next.js 16 (App Router) + TypeScript + Tailwind v4 + shadcn/ui
+- Prisma 7 (driver adapters, `@prisma/adapter-pg`) + PostgreSQL
+- Auth.js v5 — Google OAuth + Resend magic link, database sessions
+- Anthropic Claude (`claude-sonnet-4-5-20250929`) for lab OCR and meal plan generation
+- React Hook Form + Zod, TanStack Query, Recharts
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Setup
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Copy `.env.example` to `.env` and fill in:
+   - `DATABASE_URL` — a Postgres connection string (Supabase recommended for production)
+   - `AUTH_SECRET` — any random string (`npx auth secret` generates one)
+   - `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` — from Google Cloud Console OAuth credentials
+   - `ANTHROPIC_API_KEY` — required for lab upload and meal plan generation to work
+   - `RESEND_API_KEY` — required for magic-link email sign-in
 
-## Learn More
+2. Install dependencies and push the schema:
 
-To learn more about Next.js, take a look at the following resources:
+   ```bash
+   npm install
+   npx prisma generate
+   npx prisma db push   # or `prisma migrate dev` against a real Postgres instance
+   npx prisma db seed   # optional: sample dietitians, patients, labs, a meal plan
+   ```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+   For local development without a hosted Postgres instance, `npx prisma dev` starts an ephemeral local database — print its connection string and put it in `DATABASE_URL`. It's meant for local iteration only; some long dev sessions have shown occasional dropped connections, which does not happen against a real Postgres/Supabase instance.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+3. Run the app:
 
-## Deploy on Vercel
+   ```bash
+   npm run dev
+   ```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Notes
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `AGENTS.md` points AI coding agents at `node_modules/next/dist/docs` — this project uses Next.js 16 conventions (async `params`/`searchParams`, `use cache`, etc.), which differ from older training data.
+- shadcn/ui components here are built on `@base-ui/react`, not Radix — polymorphism uses the `render` prop (`<Button render={<Link href="/x" />}>`), not `asChild`.
+- Prisma 7 no longer accepts a `url` in `schema.prisma`; the connection is configured in `prisma.config.ts` and passed to `PrismaClient` via `@prisma/adapter-pg` (see `src/lib/prisma.ts`).
